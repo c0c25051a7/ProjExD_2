@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -87,6 +88,24 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
+def calc_orientation(org: pg.Rect, dst: pg.Rect,
+                     current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    orgから見てdstがある方向ベクトルを計算し，ノルムが√50になるよう正規化して返す
+    距離が300未満の場合は慣性としてcurrent_xyをそのまま返す
+    引数：org（爆弾Rect），dst（こうかとんRect），current_xy（現在の移動方向タプル）
+    戻り値：正規化後の方向ベクトルタプル(vx, vy)
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.sqrt(dx ** 2 + dy ** 2)
+    if norm < 300:
+        return current_xy
+    vx = dx / norm * math.sqrt(50)
+    vy = dy / norm * math.sqrt(50)
+    return vx, vy
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -115,6 +134,14 @@ def main():
 
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
+        # if key_lst[pg.K_UP]:
+        # sum_mv[1] -= 5
+        # if key_lst[pg.K_DOWN]:
+        # sum_mv[1] += 5
+        # if key_lst[pg.K_LEFT]:
+        # sum_mv[0] -= 5
+        # if key_lst[pg.K_RIGHT]:
+        # sum_mv[0] += 5
 
         for key, mv in DELTA.items():
             if key_lst[key]:
@@ -127,6 +154,7 @@ def main():
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
 
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         bb_img = bb_imgs[min(tmr // 500, 9)]
