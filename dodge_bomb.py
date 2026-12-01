@@ -14,6 +14,7 @@ DELTA = {
 }
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+
 def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
     """
     引数：こうかとんRectかばくだんRect（surfaceじゃない）
@@ -48,20 +49,55 @@ def gameover(screen: pg.Surface) -> None:
     pg.display.update()
     time.sleep(5)
 
-    
+
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    サイズの異なる爆弾Surfaceを要素としたリストと加速度リストを返す
+    引数：なし
+    戻り値：タプル（爆弾Surfaceのリスト，加速度のリスト）
+    """
+    bb_imgs = []
+    for r in range(1, 11):
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
+
+
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    移動量の合計値タプルに対応する向きのこうかとん画像Surfaceの辞書を返す
+    引数：なし
+    戻り値：辞書（キー：移動量タプル，値：画像Surface）
+    """
+    kk_img0 = pg.image.load("fig/3.png")
+    kk_img = pg.transform.flip(kk_img0, True, False)  # 右向き（反転）
+    return {
+        (0, 0): pg.transform.rotozoom(kk_img0, 0, 0.9),      # 静止（左向き）
+        (-5, 0): pg.transform.rotozoom(kk_img0, 0, 0.9),     # 左
+        (-5, -5): pg.transform.rotozoom(kk_img0, -45, 0.9),  # 左上
+        (0, -5): pg.transform.rotozoom(kk_img, 90, 0.9),     # 上
+        (+5, -5): pg.transform.rotozoom(kk_img, 45, 0.9),    # 右上
+        (+5, 0): pg.transform.rotozoom(kk_img, 0, 0.9),      # 右
+        (+5, +5): pg.transform.rotozoom(kk_img, -45, 0.9),   # 右下
+        (0, +5): pg.transform.rotozoom(kk_img, -90, 0.9),    # 下
+        (-5, +5): pg.transform.rotozoom(kk_img0, 45, 0.9),   # 左下
+    }
+
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
-    bb_img = pg.Surface((20, 20))
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
-    bb_img.set_colorkey((0, 0, 0))
-    bb_rct = bb_img.get_rect()
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_rct = bb_imgs[0].get_rect()
     bb_rct.centerx = random.randint(0, WIDTH)
     bb_rct.centery = random.randint(0, HEIGHT)
     vx, vy = +5, +5
@@ -79,14 +115,6 @@ def main():
 
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
-        # if key_lst[pg.K_UP]:
-        #     sum_mv[1] -= 5
-        # if key_lst[pg.K_DOWN]:
-        #     sum_mv[1] += 5
-        # if key_lst[pg.K_LEFT]:
-        #     sum_mv[0] -= 5
-        # if key_lst[pg.K_RIGHT]:
-        #     sum_mv[0] += 5
 
         for key, mv in DELTA.items():
             if key_lst[key]:
@@ -96,9 +124,15 @@ def main():
 
         if check_bound(kk_rct) != (True, True):
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
+        kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
 
-        bb_rct.move_ip(vx, vy)
+        avx = vx * bb_accs[min(tmr // 500, 9)]
+        avy = vy * bb_accs[min(tmr // 500, 9)]
+        bb_img = bb_imgs[min(tmr // 500, 9)]
+        bb_rct.width = bb_img.get_rect().width
+        bb_rct.height = bb_img.get_rect().height
+        bb_rct.move_ip(avx, avy)
         yoko, tate = check_bound(bb_rct)
         if not yoko:  #横にでていたら
             vx *= -1  #符号反転
