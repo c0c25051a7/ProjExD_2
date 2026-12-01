@@ -145,12 +145,12 @@ def main():
 
         for key, mv in DELTA.items():
             if key_lst[key]:
-                sum_mv[0] += mv[0]  #横
-                sum_mv[1] += mv[1]  #縦
+                sum_mv[0] += mv[0]  # 横
+                sum_mv[1] += mv[1]  # 縦
         kk_rct.move_ip(sum_mv)
 
         if check_bound(kk_rct) != (True, True):
-            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  # 更新前の位置に戻す
         kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
 
@@ -162,10 +162,10 @@ def main():
         bb_rct.height = bb_img.get_rect().height
         bb_rct.move_ip(avx, avy)
         yoko, tate = check_bound(bb_rct)
-        if not yoko:  #横にでていたら
-            vx *= -1  #符号反転
-        if not tate:  #縦にでていたら
-            vy *= -1  #符号反転
+        if not yoko:  # 横にでていたら
+            vx *= -1  # 符号反転
+        if not tate:  # 縦にでていたら
+            vy *= -1  # 符号反転
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
